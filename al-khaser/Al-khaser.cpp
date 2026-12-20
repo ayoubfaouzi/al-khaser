@@ -355,6 +355,7 @@ int main(int argc, char* argv[]){
 		kvm_files();
 		kvm_reg_keys();
 		exec_check(&kvm_dir, TEXT("Checking KVM virio directory "));
+		exec_check(&kvm_cpuid_svm_asids, TEXT("Checking SVM ASID count using cpuid(0x8000000A) "));
 	}
 
 	/* Wine Detection */

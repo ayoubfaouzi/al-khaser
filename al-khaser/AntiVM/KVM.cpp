@@ -98,3 +98,30 @@ BOOL kvm_dir()
 	PathCombine(szPath, szProgramFile, szTarget);
 	return is_DirectoryExists(szPath);
 }
+
+/*
+Check the number of ASIDs in the SVM features leaf (CPUID 0x8000000A EBX) on AMD CPUs.
+Real AMD CPUs report 8, 64, 32768 or 65536 ASIDs, while QEMU hard-codes 16
+whenever it exposes SVM (nested virtualization) to a guest.
+*/
+BOOL kvm_cpuid_svm_asids()
+{
+	INT CPUInfo[4] = { -1 };
+
+	/* "AuthenticAMD" */
+	__cpuid(CPUInfo, 0);
+	if (CPUInfo[1] != 0x68747541 || CPUInfo[3] != 0x69746E65 || CPUInfo[2] != 0x444D4163)
+		return FALSE;
+
+	__cpuid(CPUInfo, 0x80000000);
+	if ((UINT)CPUInfo[0] < 0x8000000A)
+		return FALSE;
+
+	/* SVM support in CPUID 0x80000001 ECX bit 2 */
+	__cpuid(CPUInfo, 0x80000001);
+	if (!(CPUInfo[2] & (1 << 2)))
+		return FALSE;
+
+	__cpuid(CPUInfo, 0x8000000A);
+	return CPUInfo[1] == 16;
+}
